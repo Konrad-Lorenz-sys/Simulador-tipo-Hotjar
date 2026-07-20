@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>UX Analyzer Lab · Konrad Lorenz</title>
+
+  <!-- jsPDF para certificado PDF. Si no carga, el simulador ofrece impresión del certificado. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      --konrad-purple: #5B1977;
+      --konrad-purple-dark: #351044;
+      --konrad-purple-soft: #F2E8F7;
+      --konrad-fuchsia: #E6005C;
+      --konrad-lime: #D7FF00;
+      --konrad-green: #8CC63F;
+      --konrad-gray: #F6F4F8;
+      --konrad-text: #24152B;
+      --konrad-muted: #5E5664;
+      --konrad-white: #FFFFFF;
+
+      --danger: #B42318;
+      --success: #237B3B;
+      --warning: #996B00;
+      --blue: #2563EB;
+
+      --shadow: 0 18px 44px rgba(91, 25, 119, 0.13);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(215,255,0,.18), transparent 26%),
+        radial-gradient(circle at top right, rgba(230,0,92,.10), transparent 25%),
+        linear-gradient(135deg, #faf7fc 0%, #ffffff 52%, #f6f4f8 100%);
+      color: var(--konrad-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #konrad-rail {
+      width: 100%;
+      height: 14px;
+      background: linear-gradient(
+        90deg,
+        var(--konrad-purple) 0%,
+        var(--konrad-purple) 42%,
+        var(--konrad-fuchsia) 42%,
+        var(--konrad-fuchsia) 58%,
+        var(--konrad-lime) 58%,
+        var(--konrad-lime) 74%,
+        var(--konrad-green) 74%,
+        var(--konrad-green) 100%
+      );
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 22px 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 26px 30px;
+      border-radius: var(--radius-xl);
+      background: rgba(255,255,255,.97);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(91, 25, 119, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: "";
+      position: absolute;
+      right: -90px;
+      top: -90px;
+      width: 230px;
+      height: 230px;
+      border-radius: 50%;
+      background: rgba(215,255,0,.34);
+      z-index: 0;
+    }
+
+    header img, header div { position: relative; z-index: 1; }
+
+    header img {
+      width: 230px;
+      max-width: 35%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      color: var(--konrad-purple);
+      font-size: clamp(1.75rem, 3vw, 2.75rem);
+      line-height: 1.05;
+      font-weight: 740;
+      letter-spacing: -0.015em;
+    }
+
+    header p {
+      margin: 0 0 14px;
+      color: #443C49;
+      font-size: 1.02rem;
+      line-height: 1.48;
+      max-width: 780px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(215, 255, 0, 0.26);
+      color: var(--konrad-purple-dark);
+      font-weight: 680;
+      border: 1px solid rgba(91, 25, 119, 0.16);
+    }
+
+    .student-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--konrad-purple-soft);
+      color: var(--konrad-purple-dark);
+      font-weight: 680;
+      border: 1px solid rgba(91, 25, 119, 0.14);
+      margin-left: 8px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .panel {
+      background: rgba(255,255,255,.97);
+      border: 1px solid rgba(91, 25, 119, 0.12);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 12px 32px rgba(91, 25, 119, 0.08);
+      padding: 24px;
+      margin-top: 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      color: var(--konrad-fuchsia);
+      font-weight: 740;
+      text-transform: uppercase;
+      font-size: .78rem;
+      letter-spacing: .08em;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      color: var(--konrad-purple-dark);
+      font-size: clamp(1.35rem, 2.2vw, 2rem);
+      line-height: 1.13;
+      letter-spacing: -0.015em;
+      font-weight: 720;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      color: var(--konrad-purple-dark);
+      letter-spacing: -0.02em;
+    }
+
+    p { color: var(--konrad-muted); line-height: 1.5; }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      font-family: inherit;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: 680;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--konrad-fuchsia);
+      color: white;
+      box-shadow: 0 10px 22px rgba(230, 0, 92, .20);
+    }
+
+    .btn-secondary {
+      background: var(--konrad-purple-soft);
+      color: var(--konrad-purple-dark);
+    }
+
+    .btn-lime {
+      background: var(--konrad-lime);
+      color: var(--konrad-purple-dark);
+      box-shadow: 0 10px 22px rgba(91, 25, 119, .10);
+    }
+
+    .btn-dark {
+      background: var(--konrad-purple-dark);
+      color: white;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr .65fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid rgba(91,25,119,.12);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 8px 22px rgba(91,25,119,.06);
+    }
+
+    .site-card {
+      min-height: 200px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: .18s ease;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .site-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 30px rgba(91,25,119,.14);
+    }
+
+    .site-card.active {
+      border-color: var(--konrad-fuchsia);
+      box-shadow: 0 0 0 5px rgba(230,0,92,.08);
+    }
+
+    .site-icon {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      color: white;
+      font-size: 24px;
+      background: linear-gradient(135deg, var(--konrad-purple), var(--konrad-fuchsia));
+      margin-bottom: 12px;
+    }
+
+    .site-card p { font-size: .92rem; margin: 0; }
+
+    .mission {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(215,255,0,.22), rgba(242,232,247,.72));
+      color: var(--konrad-purple-dark);
+      font-weight: 660;
+      margin-top: 14px;
+      font-size: .9rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .tool-btn {
+      background: white;
+      color: var(--konrad-purple-dark);
+      border: 1px solid rgba(91,25,119,.16);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tool-btn.active {
+      background: var(--konrad-purple-dark);
+      color: white;
+    }
+
+    .browser {
+      border: 1px solid rgba(91,25,119,.18);
+      background: white;
+      border-radius: 24px;
+      overflow: hidden;
+      position: relative;
+      min-height: 640px;
+    }
+
+    .browser-top {
+      height: 42px;
+      background: var(--konrad-gray);
+      border-bottom: 1px solid rgba(91,25,119,.12);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
+    .dot:nth-child(2){ background: var(--warning); }
+    .dot:nth-child(3){ background: var(--success); }
+
+    .url {
+      flex: 1;
+      background: white;
+      border: 1px solid rgba(91,25,119,.12);
+      height: 24px;
+      border-radius: 999px;
+      color: var(--konrad-muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+    }
+
+    .website {
+      position: relative;
+      min-height: 600px;
+      background: white;
+      overflow: hidden;
+    }
+
+    .site-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(91,25,119,.08);
+    }
+
+    .site-logo { font-weight: 760; color: var(--konrad-purple-dark); }
+    .site-links { display: flex; gap: 18px; color: var(--konrad-muted); font-size: 14px; }
+    .site-links span { cursor: pointer; }
+
+    .site-content { padding: 26px; }
+
+    .site-hero-box {
+      border-radius: 22px;
+      padding: 28px;
+      background: linear-gradient(135deg, var(--konrad-purple-soft), rgba(215,255,0,.18));
+      margin-bottom: 22px;
+    }
+
+    .site-hero-box h3 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      letter-spacing: -.035em;
+      color: var(--konrad-purple-dark);
+    }
+
+    .site-hero-box p { margin: 0; max-width: 620px; }
+
+    .web-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .web-card {
+      border: 1px solid rgba(91,25,119,.13);
+      border-radius: 18px;
+      padding: 16px;
+      background: white;
+      min-height: 145px;
+      position: relative;
+    }
+
+    .web-card h4 { margin: 0 0 8px; color: var(--konrad-purple-dark); }
+    .web-card p { margin: 0 0 12px; font-size: 13px; }
+
+    .small-btn {
+      display: inline-flex;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--konrad-purple-dark);
+      color: white;
+      font-size: 12px;
+      font-weight: 740;
+    }
+
+    .fake-form {
+      border: 1px solid rgba(91,25,119,.13);
+      border-radius: 20px;
+      padding: 18px;
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+      background: #fbfcff;
+    }
+
+    label { font-size: 12px; color: var(--konrad-muted); font-weight: 680; display: block; margin-bottom: 6px; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(91,25,119,.18);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-family: inherit;
+      outline: none;
+      background: white;
+      color: var(--konrad-text);
+    }
+
+    textarea { min-height: 92px; resize: vertical; }
+
+    .primary-web-btn {
+      background: var(--konrad-fuchsia);
+      color: white;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 740;
+      text-align: center;
+      min-width: 110px;
+    }
+
+    .footer-zone {
+      margin-top: 26px;
+      padding: 30px;
+      border-radius: 20px;
+      background: var(--konrad-gray);
+      color: var(--konrad-muted);
+      text-align: center;
+    }
+
+    .overlay-layer { display: none; }
+    .overlay-layer.active { display: block; }
+
+    .heatmap {
+      position: absolute;
+      inset: 42px 0 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .heat {
+      position: absolute;
+      border-radius: 50%;
+      mix-blend-mode: multiply;
+      filter: blur(7px);
+      opacity: .82;
+    }
+
+    .h-red { background: rgba(180,35,24,.58); }
+    .h-orange { background: rgba(153,107,0,.55); }
+    .h-green { background: rgba(35,123,59,.35); }
+
+    .click-marker {
+      position: absolute;
+      z-index: 25;
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--konrad-fuchsia);
+      border-radius: 50%;
+      background: rgba(230,0,92,.08);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 760;
+      color: var(--konrad-fuchsia);
+      pointer-events: none;
+      box-shadow: 0 0 0 8px rgba(230,0,92,.08);
+    }
+
+    .scroll-map {
+      position: absolute;
+      inset: 42px 0 0;
+      z-index: 21;
+      pointer-events: none;
+      background: linear-gradient(180deg,
+        rgba(35,123,59,.16) 0%,
+        rgba(35,123,59,.16) 28%,
+        rgba(153,107,0,.18) 28%,
+        rgba(153,107,0,.18) 58%,
+        rgba(180,35,24,.16) 58%,
+        rgba(180,35,24,.16) 100%);
+    }
+
+    .scroll-label {
+      position: absolute;
+      right: 14px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-weight: 740;
+      font-size: 12px;
+      background: var(--konrad-purple-dark);
+      color: white;
+    }
+
+    .issue-marker {
+      position: absolute;
+      z-index: 30;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 760;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,0,0,.2);
+      border: 3px solid white;
+    }
+
+    .issue-critical { background: var(--danger); }
+    .issue-medium { background: var(--warning); }
+    .issue-low { background: var(--blue); }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--konrad-gray);
+      color: var(--konrad-purple-dark);
+      font-size: 12px;
+      font-weight: 680;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-flex;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(91,25,119,.08);
+      font-size: 14px;
+    }
+
+    .metric:last-child { border-bottom: 0; }
+    .metric strong { font-size: 16px; color: var(--konrad-purple-dark); }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .time-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--konrad-gray);
+      border: 1px solid rgba(91,25,119,.08);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .time-item b { color: var(--konrad-fuchsia); }
+
+    .comment {
+      border-left: 4px solid var(--konrad-fuchsia);
+      padding: 10px 12px;
+      background: var(--konrad-gray);
+      border-radius: 0 12px 12px 0;
+      font-size: 14px;
+      color: #443C49;
+      margin-bottom: 10px;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .step {
+      padding: 14px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid rgba(91,25,119,.12);
+      font-size: .92rem;
+      font-weight: 680;
+    }
+
+    .step.done {
+      background: rgba(215,255,0,.28);
+      border-color: rgba(91,25,119,.2);
+    }
+
+    .diagnosis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .select-row {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .feedback-box {
+      display: none;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(215,255,0,.22);
+      border: 1px solid rgba(91,25,119,.15);
+      margin-top: 12px;
+      color: var(--konrad-purple-dark);
+      font-weight: 750;
+      line-height: 1.45;
+    }
+
+    .feedback-box.show { display: block; }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: .72fr 1.28fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .score-ring {
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      background: conic-gradient(var(--konrad-fuchsia) 0 72%, #E9DCEE 72% 100%);
+      display: grid;
+      place-items: center;
+      margin: auto;
+      position: relative;
+    }
+
+    .score-ring::after {
+      content: "";
+      position: absolute;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    .score-ring span {
+      position: relative;
+      z-index: 1;
+      font-size: 30px;
+      color: var(--konrad-purple-dark);
+      font-weight: 760;
+    }
+
+    .report-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #443C49;
+      line-height: 1.65;
+    }
+
+    .completion {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .completion .card {
+      text-align: center;
+      padding: 14px;
+    }
+
+    .completion strong {
+      display: block;
+      color: var(--konrad-purple-dark);
+      font-size: 1.2rem;
+    }
+
+    .issue-detail, .welcome-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(36,21,43,.68);
+      padding: 24px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .issue-detail.open, .welcome-modal.open { display: flex; }
+
+    .modal {
+      width: min(760px, 100%);
+      background: white;
+      border-radius: var(--radius-xl);
+      padding: 26px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.35);
+      max-height: 90vh;
+      overflow: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .modal h3 { font-size: 1.55rem; margin: 0; }
+    .close { width: 36px; height: 36px; border-radius: 50%; background: var(--konrad-gray); color: var(--konrad-purple-dark); padding: 0; }
+
+    .finding-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .finding-box {
+      background: var(--konrad-gray);
+      border: 1px solid rgba(91,25,119,.1);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .finding-box small {
+      display: block;
+      color: var(--konrad-fuchsia);
+      font-weight: 760;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 6px;
+    }
+
+    .hidden { display: none !important; }
+
+    .cert-preview {
+      border: 2px solid var(--konrad-purple);
+      border-radius: 22px;
+      padding: 26px;
+      background:
+        linear-gradient(135deg, rgba(242,232,247,.8), white 55%, rgba(215,255,0,.18));
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    .cert-preview h3 {
+      color: var(--konrad-purple);
+      font-size: 1.7rem;
+      margin-bottom: 8px;
+    }
+
+    .cert-name {
+      font-size: 1.45rem;
+      color: var(--konrad-fuchsia);
+      font-weight: 760;
+      margin: 12px 0;
+    }
+
+
+    :focus-visible {
+      outline: 4px solid var(--konrad-lime);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .institution-fallback {
+      display: none;
+      color: var(--konrad-purple-dark);
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    header img.logo-error + .institution-fallback {
+      display: block;
+    }
+
+    .btn-disabled,
+    button:disabled {
+      opacity: .54;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .access-note {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(215,255,0,.18);
+      border: 1px solid rgba(91,25,119,.12);
+      color: var(--konrad-purple-dark);
+      font-size: .92rem;
+      line-height: 1.45;
+    }
+
+    .completion-ok {
+      color: var(--success);
+    }
+
+    .completion-pending {
+      color: var(--warning);
+    }
+
+    @media (max-width: 980px) {
+      header { flex-direction: column; align-items: flex-start; }
+      header img { max-width: 240px; width: 70%; }
+      .grid-4, .grid-2, .diagnosis-grid, .score-grid, .completion, .stepper { grid-template-columns: 1fr; }
+      .web-grid { grid-template-columns: 1fr; }
+      .fake-form { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .container { padding: 18px 14px 38px; }
+      header, .panel, .modal { padding: 20px; }
+      h1 { font-size: clamp(1.55rem, 9vw, 2rem); }
+      h2 { font-size: clamp(1.25rem, 7vw, 1.7rem); }
+      button { width: 100%; min-height: 44px; }
+      .tag, .student-chip { width: 100%; justify-content: center; text-align: center; margin-left: 0; }
+      .site-links { display: none; }
+      .finding-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="konrad-rail" aria-hidden="true"></div>
+
+  <div class="welcome-modal open" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Inicio de práctica</span>
+          <h3 id="welcomeTitle">Registro del estudiante</h3>
+        </div>
+      </div>
+
+      <p>
+        Antes de iniciar, registra tu nombre. Aparecerá durante el recorrido y se usará para generar el certificado de práctica.
+      </p>
+
+      <div class="diagnosis-grid">
+        <div>
+          <label for="firstName">Nombre</label>
+          <input id="firstName" placeholder="Ej. Laura" autocomplete="given-name" aria-describedby="nameError" required>
+        </div>
+        <div>
+          <label for="lastName">Apellido</label>
+          <input id="lastName" placeholder="Ej. Martínez" autocomplete="family-name" aria-describedby="nameError" required>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <div class="step">1. Selecciona sitio</div>
+        <div class="step">2. Activa capas</div>
+        <div class="step">3. Diagnostica</div>
+        <div class="step">4. Descarga certificado</div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn-primary" onclick="startStudent()">Ingresar al simulador</button>
+        <button class="btn-secondary" onclick="fillDemoName()">Usar nombre de prueba</button>
+      </div>
+
+      <p id="nameError" aria-live="assertive" style="display:none;color:var(--danger);font-weight:700;margin-top:12px">
+        Ingresa nombre y apellido para continuar.
+      </p>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <img
+        src="https://www.konradlorenz.edu.co/wp-content/themes/andreco/images/logo-konrad.png"
+        alt="Logo de la Fundación Universitaria Konrad Lorenz"
+        onerror="this.classList.add('logo-error')"
+      >
+      <div class="institution-fallback">Fundación Universitaria Konrad Lorenz</div>
+
+      <div>
+        <h1>UX Analyzer Lab · Simulador tipo Hotjar</h1>
+
+        <p>
+          Diseño de interfaces · Evalúa sitios accesibles de práctica mediante mapas de calor,
+          clics, scroll, grabaciones simuladas, comentarios y métricas de usabilidad.
+        </p>
+
+        <span class="tag">Convierte evidencia de usuario en hallazgos UX</span>
+        <span class="student-chip" id="studentChip">Estudiante: sin registrar</span>
+
+        <div class="top-actions">
+          <button class="btn-primary" onclick="scrollToSection('sites')">Iniciar análisis</button>
+          <button class="btn-secondary" onclick="openWelcome()">Cambiar estudiante</button>
+          <button class="btn-secondary" onclick="resetPractice()">Reiniciar práctica</button>
+          <button class="btn-lime" onclick="scrollToSection('certificate')">Certificado</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <span class="eyebrow">Ruta del laboratorio</span>
+      <h2>¿Cómo se realiza la práctica?</h2>
+      <p>
+        Selecciona un sitio, activa capas de análisis tipo Hotjar, abre marcadores de hallazgo,
+        completa una ficha diagnóstica y genera el reporte final.
+      </p>
+
+      <div class="access-note">Accesibilidad: puedes navegar con Tab, activar con Enter o Espacio, cerrar ventanas con Escape y revisar severidad sin depender solo del color.</div>
+
+      <div class="stepper" id="progressStepper">
+        <div class="step" data-step="site">1. Sitio seleccionado</div>
+        <div class="step" data-step="layers">2. Capas revisadas</div>
+        <div class="step" data-step="findings">3. Hallazgos abiertos</div>
+        <div class="step" data-step="diagnosis">4. Diagnóstico enviado</div>
+      </div>
+    </section>
+
+    <section class="panel" id="sites">
+      <span class="eyebrow">Sitios accesibles</span>
+      <h2>Selecciona una interfaz de práctica</h2>
+      <p>
+        Son sitios simulados. No dependen de internet ni de tráfico real. Cada uno contiene problemas intencionales para evaluar.
+      </p>
+
+      <div class="grid-4" id="siteGrid"></div>
+    </section>
+
+    <section class="panel" id="laboratory">
+      <span class="eyebrow">Laboratorio de análisis</span>
+      <h2>Explora las evidencias de comportamiento</h2>
+      <p>
+        Activa las capas de análisis. Abre los marcadores numerados para revisar evidencia,
+        heurística asociada, severidad y recomendación.
+      </p>
+
+      <div class="toolbar">
+        <button class="tool-btn" data-layer="heatmap">🔥 Mapa de calor</button>
+        <button class="tool-btn" data-layer="clicks">🖱️ Mapa de clics</button>
+        <button class="tool-btn" data-layer="scroll">📜 Scroll map</button>
+        <button class="tool-btn" data-side="recording">🎥 Grabación simulada</button>
+        <button class="tool-btn" data-side="comments">💬 Comentarios</button>
+        <button class="tool-btn" data-side="metrics">📊 Métricas</button>
+        <button class="btn-dark" onclick="showExpectedSolution()">Ver solución esperada</button>
+      </div>
+
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--danger)"></i>A · Alta: bloquea o afecta la tarea</span>
+        <span><i class="swatch" style="background:var(--warning)"></i>M · Media: dificulta la interacción</span>
+        <span><i class="swatch" style="background:var(--blue)"></i>B · Baja: genera fricción menor</span>
+      </div>
+
+      <div class="grid-2" style="margin-top:18px">
+        <div class="browser" id="browser">
+          <div class="browser-top">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <div class="url" id="fakeUrl">https://ova.local/portal-academico</div>
+          </div>
+
+          <div class="website" id="website"></div>
+
+          <div class="overlay-layer heatmap" id="heatmapLayer"></div>
+
+          <div class="overlay-layer" id="clicksLayer"></div>
+
+          <div class="overlay-layer scroll-map" id="scrollLayer">
+            <span class="scroll-label" style="top:16px">Alta visibilidad</span>
+            <span class="scroll-label" style="top:245px">Visibilidad media</span>
+            <span class="scroll-label" style="bottom:24px">Baja visibilidad</span>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="card">
+            <h3 id="sideTitle">Misión del sitio</h3>
+            <p id="sideIntro"></p>
+          </div>
+
+          <div class="card" id="metricsCard">
+            <h3>Métricas simuladas</h3>
+            <div id="metricsContent"></div>
+          </div>
+
+          <div class="card" id="recordingCard">
+            <h3>Grabación simulada</h3>
+            <div class="timeline" id="timelineContent"></div>
+          </div>
+
+          <div class="card" id="commentsCard">
+            <h3>Comentarios de usuarios</h3>
+            <div id="commentsContent"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel" id="diagnosis">
+      <span class="eyebrow">Ficha editable</span>
+      <h2>Construye tu diagnóstico UX</h2>
+      <p>
+        Completa la ficha como evaluador. Luego compara tu respuesta con la solución esperada del simulador.
+      </p>
+
+      <div class="diagnosis-grid">
+        <div class="card">
+          <h3>Tu ficha de evaluación</h3>
+
+          <div class="select-row">
+            <label for="studentProblem">Problema detectado</label>
+            <textarea id="studentProblem" placeholder="Describe el problema de usabilidad observado."></textarea>
+          </div>
+
+          <div class="select-row">
+            <label for="studentEvidence">Evidencia</label>
+            <textarea id="studentEvidence" placeholder="Describe el dato observado: mapa de calor, clics, comentario, grabación o métrica."></textarea>
+          </div>
+
+          <div class="select-row">
+            <label for="studentHeuristic">Criterio asociado</label>
+            <select id="studentHeuristic">
+              <option value="">Selecciona una opción</option>
+              <option>Visibilidad del estado del sistema</option>
+              <option>Coincidencia con el mundo real</option>
+              <option>Consistencia y estándares</option>
+              <option>Prevención de errores</option>
+              <option>Reconocer en lugar de recordar</option>
+              <option>Diseño minimalista</option>
+            </select>
+          </div>
+
+          <div class="select-row">
+            <label for="studentSeverity">Severidad</label>
+            <select id="studentSeverity">
+              <option value="">Selecciona una opción</option>
+              <option>Alta</option>
+              <option>Media</option>
+              <option>Baja</option>
+            </select>
+          </div>
+
+          <div class="select-row">
+            <label for="studentRecommendation">Recomendación</label>
+            <textarea id="studentRecommendation" placeholder="Propón una mejora concreta y accionable."></textarea>
+          </div>
+
+          <button class="btn-primary" onclick="submitDiagnosis()">Enviar diagnóstico</button>
+        </div>
+
+        <div class="card">
+          <h3>Retroalimentación</h3>
+          <p>
+            La respuesta esperada no busca que escribas exactamente igual, sino que conectes:
+            evidencia, problema, criterio, severidad y mejora.
+          </p>
+
+          <div class="feedback-box" id="diagnosisFeedback"></div>
+
+          <div id="expectedSolution" class="feedback-box">
+            <strong>Solución esperada del evaluador experto:</strong>
+            <div id="expectedSolutionText" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="report">
+      <span class="eyebrow">Informe automático</span>
+      <h2>Reporte UX generado</h2>
+
+      <div class="score-grid">
+        <div class="card">
+          <h3>Puntaje de práctica</h3>
+          <div class="score-ring"><span id="scoreValue">0</span></div>
+          <p id="scoreText" style="text-align:center;margin-bottom:0">Completa acciones para generar tu puntaje.</p>
+        </div>
+
+        <div class="card">
+          <h3>Hallazgos prioritarios</h3>
+          <ul class="report-list" id="reportList"></ul>
+
+          <h3 style="margin-top:18px">Recomendación principal</h3>
+          <p id="mainRecommendation"></p>
+        </div>
+      </div>
+
+      <div class="completion">
+        <div class="card"><strong id="sitesVisited">0</strong><span>Sitios revisados</span></div>
+        <div class="card"><strong id="layersViewed">0</strong><span>Capas activadas</span></div>
+        <div class="card"><strong id="findingsOpened">0</strong><span>Hallazgos abiertos</span></div>
+        <div class="card"><strong id="diagnosisDone">No</strong><span>Diagnóstico</span></div>
+      </div>
+    </section>
+
+    <section class="panel" id="certificate">
+      <span class="eyebrow">Certificación de práctica</span>
+      <h2>Certificado del simulador</h2>
+      <p>
+        Al finalizar la práctica puedes descargar un PDF certificando el recorrido realizado en el simulador.
+      </p>
+
+      <div class="cert-preview">
+        <h3>Certificado de práctica</h3>
+        <p>Se certifica que</p>
+        <div class="cert-name" id="certName">Nombre del estudiante</div>
+        <p>
+          completó la práctica en el simulador <strong>UX Analyzer Lab</strong>,
+          orientada al análisis de comportamiento, evaluación con usuarios y hallazgos UX.
+        </p>
+        <p id="certDate"></p>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn-primary" id="downloadCertBtn" onclick="downloadCertificate()" disabled>Descargar certificado PDF</button>
+        <button class="btn-secondary" id="printCertBtn" onclick="printCertificateFallback()" disabled>Imprimir certificado</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="issue-detail" id="issueModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Hallazgo UX</h3>
+        <button class="close" onclick="closeModal()">×</button>
+      </div>
+      <p id="modalDescription"></p>
+      <div class="finding-grid">
+        <div class="finding-box">
+          <small>Evidencia</small>
+          <div id="modalEvidence"></div>
+        </div>
+        <div class="finding-box">
+          <small>Heurística asociada</small>
+          <div id="modalHeuristic"></div>
+        </div>
+        <div class="finding-box">
+          <small>Severidad</small>
+          <div id="modalSeverity"></div>
+        </div>
+        <div class="finding-box">
+          <small>Recomendación</small>
+          <div id="modalRecommendation"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOGO_URL = "https://www.konradlorenz.edu.co/wp-content/themes/andreco/images/logo-konrad.png";
+
+    const sites = {
+      academic: {
+        name: "Portal académico",
+        icon: "🎓",
+        url: "https://ova.local/portal-academico",
+        desc: "Un estudiante necesita encontrar un curso activo e iniciar inscripción.",
+        mission: "Evalúa si un estudiante puede encontrar un curso activo e iniciar inscripción sin confundirse.",
+        score: 68,
+        menu: ["Inicio","Servicios","Académico","Soporte"],
+        hero: ["Inscripción académica", "Consulta cursos disponibles, revisa horarios y registra tu solicitud."],
+        cards: [
+          ["Diseño de interfaces", "3 créditos · Virtual · Estado no visible", "Procesar"],
+          ["Bases de datos", "3 créditos · Presencial · Cupos por confirmar", "Enviar"],
+          ["Programación web", "4 créditos · Híbrido · Activo", "Ver"]
+        ],
+        form: true,
+        metrics: [
+          ["Tarea completada sin ayuda", "33%"],
+          ["Tiempo promedio", "5m 40s"],
+          ["Clics innecesarios", "7"],
+          ["Error frecuente", "Botón ambiguo"],
+          ["Satisfacción", "3.1 / 5"]
+        ],
+        timeline: [
+          ["00:05", "El usuario entra al portal académico."],
+          ["00:16", "Busca inscripción en el menú Servicios."],
+          ["00:31", "Retrocede y abre Académico."],
+          ["00:58", "Hace clic en el título del curso, pero no ocurre nada."],
+          ["01:35", "Presiona “Procesar” sin saber qué acción ejecuta."]
+        ],
+        comments: [
+          "No sabía si el curso tenía cupos.",
+          "Pensé que el título del curso abría más información.",
+          "No encontré dónde confirmar la inscripción.",
+          "El mensaje de error no me dice qué corregir."
+        ],
+        findings: [
+          {
+            title:"Título de curso parece clicable",
+            description:"Los usuarios intentan abrir la tarjeta desde el título, pero el elemento no responde.",
+            evidence:"Mapa de calor con alta concentración de clics sobre el título del curso.",
+            heuristic:"Consistencia y estándares / Reconocer en lugar de recordar.",
+            severity:"Media",
+            recommendation:"Convertir la tarjeta en enlace o agregar botón visible “Ver detalle”.",
+            x:170,y:275,type:"medium"
+          },
+          {
+            title:"CTA genérico",
+            description:"El botón “Procesar” no comunica la acción que realizará.",
+            evidence:"Usuarios dudan antes de presionar y preguntan si confirma inscripción.",
+            heuristic:"Coincidencia entre sistema y mundo real.",
+            severity:"Alta",
+            recommendation:"Cambiar por “Confirmar inscripción” o “Iniciar inscripción”.",
+            x:224,y:358,type:"critical"
+          },
+          {
+            title:"Campo obligatorio no indicado",
+            description:"El formulario exige información sin advertirlo previamente.",
+            evidence:"Errores después del envío por campos incompletos.",
+            heuristic:"Prevención de errores.",
+            severity:"Alta",
+            recommendation:"Marcar campos obligatorios y validar antes de enviar.",
+            x:110,y:468,type:"critical"
+          }
+        ],
+        report: [
+          "El CTA principal no comunica con claridad la acción esperada.",
+          "Los usuarios hacen clic en elementos que parecen interactivos, pero no responden.",
+          "La disponibilidad del curso no es visible.",
+          "El formulario no previene errores antes del envío."
+        ],
+        mainRecommendation:"Priorizar claridad de acciones: renombrar botones, hacer interactivos los elementos esperados y mostrar estado de cursos antes de inscribir."
+      },
+
+      shop: {
+        name:"Tienda online",
+        icon:"🛒",
+        url:"https://ova.local/tienda-online",
+        desc:"Un usuario intenta comprar un producto y finalizar el pago.",
+        mission:"Evalúa si un usuario puede identificar un producto, agregarlo al carrito y avanzar al pago sin fricción.",
+        score:64,
+        menu:["Inicio","Catálogo","Promos","Ayuda"],
+        hero:["Compra accesorios inteligentes", "Explora productos, agrega al carrito y finaliza tu pedido."],
+        cards:[
+          ["Audífonos Pro", "$180.000 · Envío no informado", "Continuar"],
+          ["Mouse inalámbrico", "$90.000 · Stock disponible", "Ver más"],
+          ["Teclado mecánico", "$230.000 · Oferta limitada", "Comprar"]
+        ],
+        form:false,
+        metrics:[
+          ["Compra completada", "41%"],
+          ["Abandono en pago", "38%"],
+          ["Tiempo promedio", "6m 10s"],
+          ["Clics repetidos", "9"],
+          ["Satisfacción", "2.9 / 5"]
+        ],
+        timeline:[
+          ["00:08","El usuario revisa productos."],
+          ["00:23","Hace clic en la imagen del producto sin respuesta."],
+          ["00:48","No encuentra el carrito."],
+          ["01:20","Llega al pago y aparecen costos adicionales."],
+          ["02:05","Abandona la compra."]
+        ],
+        comments:[
+          "No vi el costo de envío hasta el final.",
+          "Pensé que la imagen abría el detalle.",
+          "No encontré rápido el carrito.",
+          "El botón Continuar no me dice si compra o solo abre detalle."
+        ],
+        findings:[
+          {
+            title:"Costos adicionales tardíos",
+            description:"El usuario descubre costos al final del proceso de pago.",
+            evidence:"Comentarios de abandono y retroceso en pago.",
+            heuristic:"Prevención de errores / Visibilidad del estado.",
+            severity:"Alta",
+            recommendation:"Mostrar costos de envío y totales antes de avanzar al pago.",
+            x:145,y:275,type:"critical"
+          },
+          {
+            title:"Imagen parece clicable",
+            description:"Los usuarios hacen clic en la imagen del producto, pero no abre detalle.",
+            evidence:"Grabaciones simuladas con clics repetidos en la imagen.",
+            heuristic:"Consistencia y estándares.",
+            severity:"Media",
+            recommendation:"Hacer clicable la imagen o agregar CTA “Ver producto”.",
+            x:92,y:335,type:"medium"
+          },
+          {
+            title:"Carrito poco visible",
+            description:"La acción de compra no tiene una ubicación evidente.",
+            evidence:"Usuarios recorren menú antes de encontrar el carrito.",
+            heuristic:"Reconocer en lugar de recordar.",
+            severity:"Alta",
+            recommendation:"Ubicar ícono de carrito persistente en la zona superior.",
+            x:545,y:81,type:"critical"
+          }
+        ],
+        report:[
+          "Los costos aparecen tarde y generan abandono.",
+          "El carrito no está suficientemente visible.",
+          "Algunos elementos parecen interactivos pero no responden.",
+          "Los CTAs no diferencian ver detalle, agregar o comprar."
+        ],
+        mainRecommendation:"Hacer transparente el proceso de compra: carrito visible, costos anticipados y CTAs específicos por acción."
+      },
+
+      landing: {
+        name:"Landing de servicios",
+        icon:"🚀",
+        url:"https://ova.local/landing-servicios",
+        desc:"Una persona busca entender el servicio y contactar a la empresa.",
+        mission:"Evalúa si una persona comprende rápidamente el valor del servicio y encuentra una ruta clara de contacto.",
+        score:71,
+        menu:["Inicio","Soluciones","Casos","Contacto"],
+        hero:["Transforma tu negocio digital", "Servicios estratégicos para automatización, analítica y experiencia digital."],
+        cards:[
+          ["Consultoría integral", "Texto extenso con muchos detalles técnicos y poca jerarquía visual.", "Saber más"],
+          ["Automatización", "Beneficios poco visibles y explicación larga.", "Solicitar"],
+          ["Analítica UX", "Sin evidencia clara de resultados o casos.", "Enviar"]
+        ],
+        form:true,
+        metrics:[
+          ["Scroll hasta contacto", "29%"],
+          ["Clic en CTA principal", "22%"],
+          ["Tiempo promedio", "3m 50s"],
+          ["Abandono de formulario", "46%"],
+          ["Satisfacción", "3.4 / 5"]
+        ],
+        timeline:[
+          ["00:07","El usuario lee el primer bloque."],
+          ["00:28","Hace scroll buscando precios o beneficios."],
+          ["00:55","No identifica diferencia entre servicios."],
+          ["01:30","Llega al formulario y lo abandona."],
+          ["02:00","Busca contacto en el menú."]
+        ],
+        comments:[
+          "No entendí rápido qué ofrecen.",
+          "Hay mucho texto antes de poder contactar.",
+          "El formulario pide demasiados datos.",
+          "Me faltaron beneficios concretos."
+        ],
+        findings:[
+          {
+            title:"Beneficio principal poco claro",
+            description:"La landing comunica muchas ideas, pero no prioriza el valor central.",
+            evidence:"Usuarios hacen scroll buscando beneficios y precios.",
+            heuristic:"Diseño estético y minimalista.",
+            severity:"Media",
+            recommendation:"Reducir texto inicial y usar una propuesta de valor directa.",
+            x:170,y:175,type:"medium"
+          },
+          {
+            title:"Formulario largo",
+            description:"La cantidad de campos desmotiva el contacto.",
+            evidence:"Alto abandono al llegar al formulario.",
+            heuristic:"Flexibilidad y eficiencia de uso.",
+            severity:"Alta",
+            recommendation:"Reducir campos iniciales y solicitar más datos después.",
+            x:185,y:468,type:"critical"
+          },
+          {
+            title:"CTA poco específico",
+            description:"Botones como “Enviar” o “Solicitar” no explican el resultado.",
+            evidence:"Usuarios dudan sobre qué pasará al hacer clic.",
+            heuristic:"Coincidencia con el mundo real.",
+            severity:"Media",
+            recommendation:"Usar textos como “Agendar diagnóstico” o “Solicitar propuesta”.",
+            x:400,y:358,type:"medium"
+          }
+        ],
+        report:[
+          "La propuesta de valor no se entiende rápidamente.",
+          "El formulario de contacto tiene demasiados campos.",
+          "Los CTAs no comunican resultados concretos.",
+          "El contenido compite por atención y dificulta decidir."
+        ],
+        mainRecommendation:"Reorganizar la landing con una propuesta de valor directa, beneficios visibles, CTA específico y formulario inicial más corto."
+      },
+
+      dashboard: {
+        name:"Dashboard administrativo",
+        icon:"📊",
+        url:"https://ova.local/dashboard-admin",
+        desc:"Un usuario necesita consultar un reporte y aplicar filtros.",
+        mission:"Evalúa si un usuario puede encontrar un reporte, aplicar filtros y comprender el resultado sin perderse.",
+        score:62,
+        menu:["Panel","Reportes","Usuarios","Configuración"],
+        hero:["Panel de indicadores", "Consulta reportes operativos, filtra datos y descarga resultados."],
+        cards:[
+          ["Ventas", "1.240 registros · variación +4%", "Aplicar"],
+          ["Usuarios", "328 activos · 45 nuevos", "Aplicar"],
+          ["Errores", "18 críticos · 54 medios", "Aplicar"]
+        ],
+        form:true,
+        metrics:[
+          ["Reporte encontrado", "50%"],
+          ["Errores de filtro", "43%"],
+          ["Tiempo promedio", "7m 15s"],
+          ["Clics innecesarios", "11"],
+          ["Satisfacción", "2.7 / 5"]
+        ],
+        timeline:[
+          ["00:06","El usuario abre el panel."],
+          ["00:32","Intenta entender qué indicador priorizar."],
+          ["01:05","Aplica filtro sin feedback visible."],
+          ["01:45","Hace clic varias veces en Aplicar."],
+          ["02:30","No sabe si el reporte cambió."]
+        ],
+        comments:[
+          "No sé qué indicador es el más importante.",
+          "Todos los botones dicen Aplicar.",
+          "No vi si el filtro funcionó.",
+          "La tabla tiene demasiada información."
+        ],
+        findings:[
+          {
+            title:"Saturación de indicadores",
+            description:"La pantalla presenta muchos datos sin jerarquía.",
+            evidence:"Usuarios se detienen mucho tiempo antes de decidir dónde mirar.",
+            heuristic:"Diseño estético y minimalista.",
+            severity:"Alta",
+            recommendation:"Priorizar indicadores principales y agrupar información secundaria.",
+            x:170,y:275,type:"critical"
+          },
+          {
+            title:"Botones con texto repetido",
+            description:"Distintas acciones usan el mismo texto “Aplicar”.",
+            evidence:"Usuarios no distinguen aplicar filtro, aplicar cambio o abrir reporte.",
+            heuristic:"Consistencia y estándares.",
+            severity:"Alta",
+            recommendation:"Usar textos específicos: “Aplicar filtro”, “Ver reporte”, “Actualizar datos”.",
+            x:522,y:358,type:"critical"
+          },
+          {
+            title:"Sin retroalimentación del filtro",
+            description:"Después de aplicar filtros no hay estado visible.",
+            evidence:"Clics repetidos sobre el mismo botón.",
+            heuristic:"Visibilidad del estado del sistema.",
+            severity:"Media",
+            recommendation:"Mostrar mensaje: “Filtro aplicado” y actualizar resumen visual.",
+            x:280,y:468,type:"medium"
+          }
+        ],
+        report:[
+          "La jerarquía visual del dashboard es débil.",
+          "Los botones usan textos similares para acciones diferentes.",
+          "Los filtros no muestran confirmación de aplicación.",
+          "La tabla presenta exceso de información sin prioridad."
+        ],
+        mainRecommendation:"Reducir saturación, diferenciar acciones y mostrar retroalimentación clara al aplicar filtros."
+      }
+    };
+
+    let currentSiteKey = "academic";
+    let currentSite = sites[currentSiteKey];
+
+    let student = {
+      firstName: "",
+      lastName: ""
+    };
+
+    let progress = {
+      selectedSites: new Set(),
+      layers: new Set(),
+      findings: new Set(),
+      diagnosisSubmitted: false,
+      expectedViewed: false
+    };
+
+    function openWelcome(){
+      document.getElementById("welcomeModal").classList.add("open");
+    }
+
+    function fillDemoName(){
+      document.getElementById("firstName").value = "Estudiante";
+      document.getElementById("lastName").value = "Konrad";
+    }
+
+    function startStudent(){
+      const first = document.getElementById("firstName").value.trim();
+      const last = document.getElementById("lastName").value.trim();
+
+      if(!first || !last){
+        document.getElementById("nameError").style.display = "block";
+        document.getElementById("firstName").setAttribute("aria-invalid", !first ? "true" : "false");
+        document.getElementById("lastName").setAttribute("aria-invalid", !last ? "true" : "false");
+        const live = document.getElementById("liveRegion");
+        if(live) live.textContent = "Ingresa nombre y apellido para continuar.";
+        return;
+      }
+      document.getElementById("firstName").setAttribute("aria-invalid", "false");
+      document.getElementById("lastName").setAttribute("aria-invalid", "false");
+
+      student.firstName = first;
+      student.lastName = last;
+
+      localStorage.setItem("uxlab_student", JSON.stringify(student));
+
+      document.getElementById("studentChip").textContent = "Estudiante: " + getStudentName();
+      document.getElementById("certName").textContent = getStudentName();
+      document.getElementById("welcomeModal").classList.remove("open");
+      updateCertificateDate();
+      updateScore();
+    }
+
+    function getStudentName(){
+      return `${student.firstName} ${student.lastName}`.trim() || "Nombre del estudiante";
+    }
+
+    function loadStudent(){
+      try{
+        const saved = JSON.parse(localStorage.getItem("uxlab_student"));
+        if(saved && saved.firstName && saved.lastName){
+          student = saved;
+          document.getElementById("studentChip").textContent = "Estudiante: " + getStudentName();
+          document.getElementById("certName").textContent = getStudentName();
+          document.getElementById("welcomeModal").classList.remove("open");
+        }
+      }catch(e){}
+    }
+
+    function scrollToSection(id){
+      document.getElementById(id).scrollIntoView({behavior:"smooth", block:"start"});
+    }
+
+    function renderSiteCards(){
+      const grid = document.getElementById("siteGrid");
+      grid.innerHTML = "";
+      Object.entries(sites).forEach(([key, site])=>{
+        const card = document.createElement("div");
+        card.className = "card site-card" + (key===currentSiteKey ? " active":"");
+        card.onclick = () => selectSite(key);
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", "Seleccionar sitio de práctica: " + site.name);
+        card.addEventListener("keydown", (event)=>{
+          if(event.key === "Enter" || event.key === " "){ event.preventDefault(); selectSite(key); }
+        });
+        card.innerHTML = `
+          <div class="site-icon">${site.icon}</div>
+          <h3>${site.name}</h3>
+          <p>${site.desc}</p>
+          <div class="mission">${site.mission}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function selectSite(key){
+      currentSiteKey = key;
+      currentSite = sites[key];
+      progress.selectedSites.add(key);
+      renderSiteCards();
+      renderSelectedSite();
+      clearStudentDiagnosis(false);
+      updateScore();
+      scrollToSection("laboratory");
+    }
+
+    function renderSelectedSite(){
+      document.getElementById("fakeUrl").textContent = currentSite.url;
+      document.getElementById("sideIntro").innerHTML = `<strong>Misión:</strong> ${currentSite.mission}`;
+
+      const web = document.getElementById("website");
+      web.innerHTML = `
+        <div class="site-nav">
+          <div class="site-logo">${currentSite.icon} ${currentSite.name}</div>
+          <div class="site-links">${currentSite.menu.map(m=>`<span>${m}</span>`).join("")}</div>
+        </div>
+        <div class="site-content">
+          <div class="site-hero-box">
+            <h3>${currentSite.hero[0]}</h3>
+            <p>${currentSite.hero[1]}</p>
+          </div>
+
+          <div class="web-grid">
+            ${currentSite.cards.map(c=>`
+              <div class="web-card">
+                <h4>${c[0]}</h4>
+                <p>${c[1]}</p>
+                <span class="small-btn">${c[2]}</span>
+              </div>
+            `).join("")}
+          </div>
+
+          ${currentSite.form ? `
+            <div class="fake-form">
+              <div>
+                <label>Nombre</label>
+                <input placeholder="Escribe tu nombre">
+              </div>
+              <div>
+                <label>Correo</label>
+                <input placeholder="correo@ejemplo.com">
+              </div>
+              <div class="primary-web-btn">Enviar</div>
+            </div>
+          ` : `
+            <div class="fake-form">
+              <div>
+                <label>Código promocional</label>
+                <input placeholder="Opcional">
+              </div>
+              <div>
+                <label>Método de entrega</label>
+                <select><option>Seleccionar</option></select>
+              </div>
+              <div class="primary-web-btn">Pagar</div>
+            </div>
+          `}
+
+          <div class="footer-zone">
+            Zona inferior de la página · contenido secundario · enlaces de soporte
+          </div>
+        </div>
+      `;
+
+      renderLayers();
+      renderSidePanels();
+      updateExpectedSolution();
+    }
+
+    function renderLayers(){
+      document.querySelectorAll(".issue-marker").forEach(m=>m.remove());
+
+      const heat = document.getElementById("heatmapLayer");
+      heat.innerHTML = `
+        <span class="heat h-red" style="left:118px;top:238px;width:120px;height:120px"></span>
+        <span class="heat h-orange" style="left:390px;top:310px;width:95px;height:95px"></span>
+        <span class="heat h-green" style="left:520px;top:455px;width:70px;height:70px"></span>
+      `;
+
+      const clicks = document.getElementById("clicksLayer");
+      clicks.innerHTML = `
+        <span class="click-marker" style="left:154px;top:260px">8</span>
+        <span class="click-marker" style="left:410px;top:337px">5</span>
+        <span class="click-marker" style="left:536px;top:462px">3</span>
+      `;
+
+      currentSite.findings.forEach((f, index)=>{
+        const marker = document.createElement("button");
+        marker.className = "issue-marker " + (f.type === "critical" ? "issue-critical" : f.type === "medium" ? "issue-medium" : "issue-low");
+        marker.style.left = f.x + "px";
+        marker.style.top = f.y + "px";
+        const severityLetter = f.type === "critical" ? "A" : f.type === "medium" ? "M" : "B";
+        marker.textContent = severityLetter;
+        marker.title = f.title;
+        marker.setAttribute("aria-label", `Abrir hallazgo ${index + 1}: ${f.title}. Severidad ${f.severity}`);
+        marker.onclick = () => openFinding(f, index);
+        marker.addEventListener("keydown", (event)=>{
+          if(event.key === "Enter" || event.key === " "){ event.preventDefault(); openFinding(f, index); }
+        });
+        document.getElementById("browser").appendChild(marker);
+      });
+    }
+
+    function renderSidePanels(){
+      document.getElementById("metricsContent").innerHTML = currentSite.metrics.map(m=>`
+        <div class="metric"><span>${m[0]}</span><strong>${m[1]}</strong></div>
+      `).join("");
+
+      document.getElementById("timelineContent").innerHTML = currentSite.timeline.map(t=>`
+        <div class="time-item"><b>${t[0]}</b> · ${t[1]}</div>
+      `).join("");
+
+      document.getElementById("commentsContent").innerHTML = currentSite.comments.map(c=>`
+        <div class="comment">“${c}”</div>
+      `).join("");
+    }
+
+    function setupTools(){
+      document.querySelectorAll("[data-layer]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const id = btn.dataset.layer + "Layer";
+          const layer = document.getElementById(id);
+          layer.classList.toggle("active");
+          btn.classList.toggle("active");
+          progress.layers.add(btn.dataset.layer);
+          explainLayer(btn.dataset.layer);
+          updateScore();
+        });
+      });
+
+      document.querySelectorAll("[data-side]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const card = document.getElementById(btn.dataset.side + "Card");
+          card.classList.toggle("hidden");
+          btn.classList.toggle("active");
+          progress.layers.add(btn.dataset.side);
+          explainLayer(btn.dataset.side);
+          updateScore();
+        });
+      });
+    }
+
+    function explainLayer(layer){
+      const text = {
+        heatmap: "Mapa de calor: revisa si la atención se concentra en elementos realmente accionables.",
+        clicks: "Mapa de clics: identifica clics repetidos, elementos que parecen botones y rutas de interacción.",
+        scroll: "Scroll map: observa si las acciones principales están en zonas de baja visibilidad.",
+        recording: "Grabación simulada: analiza retrocesos, pausas, dudas y rutas equivocadas.",
+        comments: "Comentarios: interpreta frases del usuario como evidencia cualitativa.",
+        metrics: "Métricas: conecta éxito de tarea, tiempo, errores y satisfacción."
+      }[layer];
+
+      if(text) {
+        toast(text);
+      }
+    }
+
+    function toast(message){
+      const live = document.getElementById("liveRegion");
+      if(live) live.textContent = message;
+      const el = document.createElement("div");
+      el.textContent = message;
+      el.style.position = "fixed";
+      el.style.left = "50%";
+      el.style.bottom = "24px";
+      el.style.transform = "translateX(-50%)";
+      el.style.background = "var(--konrad-purple-dark)";
+      el.style.color = "white";
+      el.style.padding = "13px 18px";
+      el.style.borderRadius = "999px";
+      el.style.boxShadow = "var(--shadow)";
+      el.style.zIndex = "200";
+      el.style.maxWidth = "min(720px, 92vw)";
+      el.style.textAlign = "center";
+      el.style.fontWeight = "850";
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(), 3300);
+    }
+
+    function openFinding(f, index){
+      progress.findings.add(currentSiteKey + "-" + index);
+      updateScore();
+
+      document.getElementById("modalTitle").textContent = f.title;
+      document.getElementById("modalDescription").textContent = f.description;
+      document.getElementById("modalEvidence").textContent = f.evidence;
+      document.getElementById("modalHeuristic").textContent = f.heuristic;
+      document.getElementById("modalSeverity").textContent = f.severity;
+      document.getElementById("modalRecommendation").textContent = f.recommendation;
+      document.getElementById("issueModal").classList.add("open");
+    }
+
+    function closeModal(){
+      document.getElementById("issueModal").classList.remove("open");
+    }
+
+    function clearStudentDiagnosis(clearFields=true){
+      if(clearFields){
+        ["studentProblem","studentEvidence","studentRecommendation"].forEach(id=>document.getElementById(id).value = "");
+        document.getElementById("studentHeuristic").value = "";
+        document.getElementById("studentSeverity").value = "";
+      }
+      document.getElementById("diagnosisFeedback").classList.remove("show");
+      document.getElementById("expectedSolution").classList.remove("show");
+    }
+
+    function submitDiagnosis(){
+      const problem = document.getElementById("studentProblem").value.trim();
+      const evidence = document.getElementById("studentEvidence").value.trim();
+      const heuristic = document.getElementById("studentHeuristic").value;
+      const severity = document.getElementById("studentSeverity").value;
+      const recommendation = document.getElementById("studentRecommendation").value.trim();
+
+      const feedback = document.getElementById("diagnosisFeedback");
+
+      if(!problem || !evidence || !heuristic || !severity || !recommendation){
+        feedback.innerHTML = "Completa todos los campos para enviar el diagnóstico.";
+        feedback.classList.add("show");
+        return;
+      }
+
+      progress.diagnosisSubmitted = true;
+      feedback.innerHTML = `
+        <strong>Diagnóstico registrado.</strong><br>
+        Tu análisis ya conecta problema, evidencia, criterio, severidad y recomendación.
+        Ahora puedes comparar con la solución esperada y generar el certificado.
+      `;
+      feedback.classList.add("show");
+      showExpectedSolution();
+      updateScore();
+      scrollToSection("report");
+    }
+
+    function updateExpectedSolution(){
+      const f = currentSite.findings[0];
+      document.getElementById("expectedSolutionText").innerHTML = `
+        <p><strong>Problema:</strong> ${f.description}</p>
+        <p><strong>Evidencia:</strong> ${f.evidence}</p>
+        <p><strong>Criterio:</strong> ${f.heuristic}</p>
+        <p><strong>Severidad:</strong> ${f.severity}</p>
+        <p><strong>Recomendación:</strong> ${f.recommendation}</p>
+      `;
+    }
+
+    function showExpectedSolution(){
+      progress.expectedViewed = true;
+      updateExpectedSolution();
+      document.getElementById("expectedSolution").classList.add("show");
+      updateScore();
+      scrollToSection("diagnosis");
+    }
+
+    function updateScore(){
+      const siteScore = Math.min(progress.selectedSites.size * 10, 20);
+      const layerScore = Math.min(progress.layers.size * 6, 30);
+      const findingScore = Math.min(progress.findings.size * 6, 30);
+      const diagnosisScore = progress.diagnosisSubmitted ? 15 : 0;
+      const expectedScore = progress.expectedViewed ? 5 : 0;
+      const total = Math.min(100, siteScore + layerScore + findingScore + diagnosisScore + expectedScore);
+
+      document.getElementById("scoreValue").textContent = total;
+      document.querySelector(".score-ring").style.background = `conic-gradient(var(--konrad-fuchsia) 0 ${total}%, #E9DCEE ${total}% 100%)`;
+
+      let label = "Análisis inicial.";
+      if(total >= 40) label = "Análisis en progreso.";
+      if(total >= 70) label = "Buen diagnóstico UX.";
+      if(total >= 90) label = "Evaluación experta.";
+
+      document.getElementById("scoreText").textContent = label;
+      document.getElementById("sitesVisited").textContent = progress.selectedSites.size;
+      document.getElementById("layersViewed").textContent = progress.layers.size;
+      document.getElementById("findingsOpened").textContent = progress.findings.size;
+      document.getElementById("diagnosisDone").textContent = progress.diagnosisSubmitted ? "Sí" : "No";
+
+      document.querySelector('[data-step="site"]').classList.toggle("done", progress.selectedSites.size > 0);
+      document.querySelector('[data-step="layers"]').classList.toggle("done", progress.layers.size >= 2);
+      document.querySelector('[data-step="findings"]').classList.toggle("done", progress.findings.size >= 2);
+      document.querySelector('[data-step="diagnosis"]').classList.toggle("done", progress.diagnosisSubmitted);
+
+      renderReport();
+      updateCertificateAccess();
+    }
+
+    function renderReport(){
+      document.getElementById("reportList").innerHTML = currentSite.report.map(item=>`<li>${item}</li>`).join("");
+      document.getElementById("mainRecommendation").textContent = currentSite.mainRecommendation;
+    }
+
+    function updateCertificateDate(){
+      const date = new Date();
+      const formatted = date.toLocaleDateString("es-CO", {year:"numeric", month:"long", day:"numeric"});
+      document.getElementById("certDate").textContent = "Fecha de generación: " + formatted;
+      updateCertificateAccess();
+    }
+
+
+    function isPracticeComplete(){
+      return Boolean(
+        student.firstName &&
+        student.lastName &&
+        progress.selectedSites.size >= 1 &&
+        progress.layers.size >= 3 &&
+        progress.findings.size >= 2 &&
+        progress.diagnosisSubmitted &&
+        progress.expectedViewed
+      );
+    }
+
+    function missingRequirements(){
+      const missing = [];
+      if(!student.firstName || !student.lastName) missing.push("registrar nombre y apellido");
+      if(progress.selectedSites.size < 1) missing.push("seleccionar un sitio");
+      if(progress.layers.size < 3) missing.push("activar mínimo 3 capas de análisis");
+      if(progress.findings.size < 2) missing.push("abrir mínimo 2 hallazgos");
+      if(!progress.diagnosisSubmitted) missing.push("enviar la ficha de diagnóstico");
+      if(!progress.expectedViewed) missing.push("revisar la solución esperada");
+      return missing;
+    }
+
+    function updateCertificateAccess(){
+      const ready = isPracticeComplete();
+      const downloadBtn = document.getElementById("downloadCertBtn");
+      const printBtn = document.getElementById("printCertBtn");
+      if(downloadBtn) {
+        downloadBtn.disabled = !ready;
+        downloadBtn.classList.toggle("btn-disabled", !ready);
+        downloadBtn.setAttribute("aria-disabled", String(!ready));
+      }
+      if(printBtn) {
+        printBtn.disabled = !ready;
+        printBtn.classList.toggle("btn-disabled", !ready);
+        printBtn.setAttribute("aria-disabled", String(!ready));
+      }
+
+      const certDate = document.getElementById("certDate");
+      if(certDate){
+        if(ready){
+          certDate.innerHTML = `<span class="completion-ok">Práctica completada. Puedes descargar el certificado.</span>`;
+        } else {
+          certDate.innerHTML = `<span class="completion-pending">Pendiente para certificar: ${missingRequirements().join(", ")}.</span>`;
+        }
+      }
+    }
+
+    async function downloadCertificate(){
+      if(!student.firstName || !student.lastName){
+        openWelcome();
+        return;
+      }
+
+      if(!isPracticeComplete()){
+        toast("Aún no puedes descargar el certificado. Completa los requisitos de la práctica.");
+        scrollToSection("certificate");
+        return;
+      }
+
+      const score = document.getElementById("scoreValue").textContent;
+      const nowCert = new Date();
+      const date = nowCert.toLocaleDateString("es-CO", {year:"numeric", month:"long", day:"numeric"});
+      const time = nowCert.toLocaleTimeString("es-CO", {hour:"2-digit", minute:"2-digit"});
+      const name = getStudentName();
+
+      if(!window.jspdf || !window.jspdf.jsPDF){
+        printCertificateFallback();
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "letter" });
+
+      const W = doc.internal.pageSize.getWidth();
+      const H = doc.internal.pageSize.getHeight();
+
+      doc.setFillColor(250,247,252);
+      doc.rect(0,0,W,H,"F");
+
+      doc.setFillColor(91,25,119);
+      doc.rect(0,0,W,8,"F");
+      doc.setFillColor(230,0,92);
+      doc.rect(W*.42,0,W*.16,8,"F");
+      doc.setFillColor(215,255,0);
+      doc.rect(W*.58,0,W*.16,8,"F");
+      doc.setFillColor(140,198,63);
+      doc.rect(W*.74,0,W*.26,8,"F");
+
+      doc.setDrawColor(91,25,119);
+      doc.setLineWidth(1.4);
+      doc.roundedRect(16,18,W-32,H-36,8,8,"S");
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(91,25,119);
+      doc.setFontSize(28);
+      doc.text("Certificado de práctica", W/2, 42, {align:"center"});
+
+      doc.setFontSize(15);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(94,86,100);
+      doc.text("Se certifica que", W/2, 58, {align:"center"});
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(230,0,92);
+      doc.setFontSize(26);
+      doc.text(name, W/2, 75, {align:"center"});
+
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(36,21,43);
+      doc.setFontSize(13);
+      const paragraph = "completó la práctica del Módulo 3: Evaluación, seguridad y calidad de interfaces, Temática 2: Evaluación con usuarios y test de usabilidad. La práctica estuvo orientada a interpretar evidencias de comportamiento para formular hallazgos UX y recomendaciones de mejora.";
+      doc.text(doc.splitTextToSize(paragraph, W-70), W/2, 92, {align:"center"});
+
+      doc.setFillColor(242,232,247);
+      doc.roundedRect(55,122,W-110,32,6,6,"F");
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(91,25,119);
+      doc.setFontSize(14);
+      doc.text(`Puntaje de práctica: ${score}/100`, W/2, 136, {align:"center"});
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(11);
+      doc.text(`Sitio final evaluado: ${currentSite.name} · Fecha: ${date} · Hora: ${time}`, W/2, 147, {align:"center"});
+
+      doc.setDrawColor(230,0,92);
+      doc.line(64,H-34,126,H-34);
+      doc.setTextColor(94,86,100);
+      doc.setFontSize(10);
+      doc.text("Simulador OVA · Diseño de interfaces", 95, H-28, {align:"center"});
+
+      doc.setTextColor(91,25,119);
+      doc.setFont("helvetica", "bold");
+      doc.text("Fundación Universitaria Konrad Lorenz", W-82, H-28, {align:"center"});
+
+      doc.save(`certificado-ux-analyzer-${name.replace(/\s+/g,"-").toLowerCase()}.pdf`);
+    }
+
+    function printCertificateFallback(){
+      if(!isPracticeComplete()){
+        toast("Aún no puedes imprimir el certificado. Completa los requisitos de la práctica.");
+        scrollToSection("certificate");
+        return;
+      }
+      const name = getStudentName();
+      const score = document.getElementById("scoreValue").textContent;
+      const date = new Date().toLocaleDateString("es-CO", {year:"numeric", month:"long", day:"numeric"});
+      const win = window.open("", "_blank");
+      win.document.write(`
+        <html>
+        <head>
+          <title>Certificado UX Analyzer Lab</title>
+          <style>
+            body{font-family:Arial,sans-serif;background:#faf7fc;padding:40px;color:#24152B}
+            .cert{border:4px solid #5B1977;border-radius:24px;padding:46px;text-align:center;background:white}
+            h1{color:#5B1977;font-size:42px;margin:0 0 20px}
+            h2{color:#E6005C;font-size:34px}
+            p{font-size:18px;line-height:1.5}
+            .rail{height:14px;background:linear-gradient(90deg,#5B1977 0 42%,#E6005C 42% 58%,#D7FF00 58% 74%,#8CC63F 74%);margin-bottom:24px}
+          </style>
+        </head>
+        <body>
+          <div class="rail"></div>
+          <div class="cert">
+            <h1>Certificado de práctica</h1>
+            <p>Se certifica que</p>
+            <h2>${name}</h2>
+            <p>completó la práctica en el simulador <strong>UX Analyzer Lab</strong>.</p>
+            <p>Puntaje: <strong>${score}/100</strong></p>
+            <p>Sitio final evaluado: ${currentSite.name}</p>
+            <p>Fecha: ${date}</p>
+          </div>
+          <script>window.print();<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+
+    function resetPractice(){
+      const confirmReset = confirm("¿Deseas reiniciar la práctica? Se limpiará el progreso y el diagnóstico.");
+      if(!confirmReset) return;
+
+      progress = {
+        selectedSites: new Set([currentSiteKey]),
+        layers: new Set(),
+        findings: new Set(),
+        diagnosisSubmitted: false,
+        expectedViewed: false
+      };
+
+      document.querySelectorAll(".tool-btn.active").forEach(btn=>btn.classList.remove("active"));
+      document.querySelectorAll(".overlay-layer.active").forEach(layer=>layer.classList.remove("active"));
+      document.getElementById("diagnosisFeedback").classList.remove("show");
+      document.getElementById("expectedSolution").classList.remove("show");
+      clearStudentDiagnosis(true);
+      updateScore();
+      toast("La práctica fue reiniciada.");
+      scrollToSection("sites");
+    }
+
+    function init(){
+      loadStudent();
+      updateCertificateDate();
+      progress.selectedSites.add(currentSiteKey);
+      renderSiteCards();
+      renderSelectedSite();
+      setupTools();
+      updateScore();
+    }
+
+    document.getElementById("issueModal").addEventListener("click",(e)=>{
+      if(e.target.id === "issueModal") closeModal();
+    });
+
+    document.addEventListener("keydown", (event)=>{
+      if(event.key === "Escape"){
+        closeModal();
+        document.getElementById("welcomeModal").classList.remove("open");
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
